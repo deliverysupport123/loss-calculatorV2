@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>機会損失計算ツール｜併売事業部</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #080c18;
+    --surface: #0e1528;
+    --panel: #131d35;
+    --border: #1e3058;
+    --red: #d4a843;
+    --gold: #d4a843;
+    --green: #5ba3c9;
+    --blue: #5b9bd5;
+    --purple: #5b9bd5;
+    --white: #f0f4ff;
+    --gray: #6272a4;
+    --lgray: #a0b0d0;
+    --accent: #2a5fa8;
+    --accent2: #d4a843;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(30,77,140,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,77,140,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* header */
+  header {
+    margin-bottom: 40px;
+  }
+
+  .header-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  h1 span {
+    color: var(--accent2);
+  }
+
+  .header-sub {
+    font-size: 13px;
+    color: #8898b8;
+    font-weight: 300;
+  }
+
+  .header-bar {
+    width: 60px;
+    height: 3px;
+    background: var(--accent2);
+    margin-bottom: 16px;
+    border-radius: 2px;
+  }
+
+  /* grid layout */
+  .grid {
+    display: grid;
+    gap: 20px;
+  }
+
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  @media (max-width: 640px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: #2a4a7f; }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .card.red::before { background: var(--accent2); }
+  .card.gold::before { background: var(--gold); }
+  .card.green::before { background: var(--green); }
+  .card.blue::before { background: var(--blue); }
+  .card.blue2::before { background: var(--accent); }
+  .card.purple::before { background: var(--purple); }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #8898b8;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* input fields */
+  .input-group {
+    margin-bottom: 16px;
+  }
+
+  .input-group:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    color: #b8c8e8;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: #ffffff;
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 12px 48px 12px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  input[type="number"]:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+
+  .input-unit {
+    position: absolute;
+    right: 14px;
+    font-size: 11px;
+    color: #8898b8;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  /* range slider */
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--blue);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(59,130,246,0.5);
+    transition: transform 0.1s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+
+  .slider-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--blue);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  /* result cards */
+  .result-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+
+  .result-card:hover { transform: translateY(-2px); }
+
+  .result-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #8898b8;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .result-value {
+    color: #ffffff;
+    font-family: 'DM Mono', monospace;
+    font-size: clamp(20px, 3.5vw, 28px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 4px;
+    transition: all 0.3s;
+  }
+
+  .result-sub {
+    font-size: 10px;
+    color: #8898b8;
+  }
+
+  .result-value.red { color: var(--accent2); }
+  .result-value.gold { color: var(--gold); }
+  .result-value.green { color: var(--green); }
+  .result-value.blue { color: var(--blue); }
+
+  /* big loss display */
+  .loss-hero {
+    background: linear-gradient(135deg, #0d0f18 0%, #0a0d1e 100%);
+    border: 1px solid rgba(200,169,110,0.25);
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .loss-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(200,169,110,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .loss-hero-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .loss-hero-value {
+    font-family: 'DM Mono', monospace;
+    font-size: clamp(36px, 7vw, 60px);
+    font-weight: 700;
+    color: var(--accent2);
+    line-height: 1;
+    margin-bottom: 8px;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .loss-hero-sub {
+    font-size: 13px;
+    color: #b8c8e8;
+  }
+
+  .loss-hero-monthly {
+    display: inline-block;
+    margin-top: 16px;
+    background: rgba(233,69,96,0.1);
+    border: 1px solid rgba(233,69,96,0.2);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--accent2);
+  }
+
+  /* potential gain */
+  .gain-hero {
+    background: linear-gradient(135deg, #050d1a 0%, #071220 100%);
+    border: 1px solid rgba(42,100,150,0.35);
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .gain-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(42,100,150,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .gain-hero-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--green);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .gain-hero-value {
+    font-family: 'DM Mono', monospace;
+    font-size: clamp(36px, 7vw, 60px);
+    font-weight: 700;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 8px;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .gain-hero-sub {
+    font-size: 13px;
+    color: #b8c8e8;
+  }
+
+  /* section label */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #8898b8;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* pipeline vis */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding: 4px 0;
+  }
+
+  .pipe-step {
+    flex: 1;
+    min-width: 80px;
+    text-align: center;
+    padding: 10px 8px;
+    border-radius: 8px;
+    position: relative;
+  }
+
+  .pipe-step-label {
+    font-size: 10px;
+    color: #8898b8;
+    margin-bottom: 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .pipe-step-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+
+  .pipe-arrow {
+    color: #8898b8;
+    font-size: 18px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* simulation table */
+  .sim-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .sim-table th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #8898b8;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+
+  .sim-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,58,95,0.5);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .sim-table tr:last-child td { border-bottom: none; }
+
+  .sim-table tr.highlight {
+    background: rgba(233,69,96,0.08);
+  }
+
+  .sim-table tr.highlight td:first-child {
+    border-left: 3px solid var(--red);
+  }
+
+  .sim-table .loss { color: var(--accent2); }
+  .sim-table .gain { color: var(--green); }
+  .sim-table .neutral { color: #b8c8e8; }
+
+  /* formula display */
+  .formula {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #b8c8e8;
+    margin-top: 12px;
+    line-height: 1.8;
+  }
+
+  .formula span.highlight { color: var(--gold); }
+  .formula span.op { color: #8898b8; }
+  .formula span.result { color: var(--accent2); font-weight: 700; }
+
+  /* animate number */
+  @keyframes pulse-red {
+    0% { text-shadow: 0 0 0 rgba(233,69,96,0); }
+    50% { text-shadow: 0 0 20px rgba(233,69,96,0.4); }
+    100% { text-shadow: 0 0 0 rgba(233,69,96,0); }
+  }
+
+  .pulse { animation: pulse-red 0.6s ease-out; }
+
+  /* footer */
+  footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: #8898b8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* tooltip */
+  .tooltip {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--border);
+    color: #8898b8;
+    font-size: 9px;
+    text-align: center;
+    line-height: 14px;
+    cursor: help;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* update flash */
+  @keyframes flash-update {
+    0% { opacity: 1; }
+    30% { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+  .updating { animation: flash-update 0.3s ease-out; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="header-tag">Sales Manager Tool</div>
+    <div class="header-bar"></div>
+    <h1>機会損失 <span>計算ツール</span></h1>
+    <p class="header-sub">数字を入力するだけで、毎月・毎年の機会損失額をリアルタイムで算出します</p>
+  </header>
+
+  <!-- Input Section -->
+  <div class="section-label">チャネル別 流入件数</div>
+  <div class="grid grid-2" style="margin-bottom:20px;">
+
+    <!-- チャネル別流入 -->
+    <div class="card blue">
+      <div class="card-title">チャネル別 月間流入件数</div>
+
+      <div class="input-group">
+        <label>専売からの流入</label>
+        <div class="input-wrap">
+          <input type="number" id="ch_senmai" value="150" min="0" max="9999">
+          <span class="input-unit">件/月</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>広告からの流入</label>
+        <div class="input-wrap">
+          <input type="number" id="ch_ad" value="60" min="0" max="9999">
+          <span class="input-unit">件/月</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>キッチンカーからの流入</label>
+        <div class="input-wrap">
+          <input type="number" id="ch_kitchen" value="50" min="0" max="9999">
+          <span class="input-unit">件/月</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>パートナーからの流入</label>
+        <div class="input-wrap">
+          <input type="number" id="ch_partner" value="40" min="0" max="9999">
+          <span class="input-unit">件/月</span>
+        </div>
+      </div>
+
+      <!-- 合計表示 -->
+      <div style="margin-top:12px; padding:10px 14px; background:var(--panel); border-radius:8px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:11px; color:var(--gray); font-weight:700; letter-spacing:1px;">月間合計チャンス件数</span>
+        <span id="total_display" style="font-family:'DM Mono',monospace; font-size:18px; font-weight:700; color:var(--blue);">300件</span>
+      </div>
+    </div>
+
+    <!-- トスアップ＆成約・単価 -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card blue2">
+        <div class="card-title">トスアップ・導入状況</div>
+        <div class="input-group">
+          <label>現状のトスアップ件数 <span class="tooltip" title="実際にトスアップできている件数">?</span></label>
+          <div class="input-wrap">
+            <input type="number" id="toss_count" value="150" min="0" max="9999">
+            <span class="input-unit">件/月</span>
+          </div>
+          <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; color:var(--gray);">トスアップ率：</span>
+            <span id="rate_display" style="font-family:'DM Mono',monospace; font-size:14px; font-weight:700; color:var(--green);">50.0%</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>導入できた件数 <span class="tooltip" title="トスアップのうち実際に導入（エリア展開）できた件数">?</span></label>
+          <div class="input-wrap">
+            <input type="number" id="area_count" value="80" min="0" max="9999">
+            <span class="input-unit">件/月</span>
+          </div>
+          <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; color:var(--gray);">導入率（全体比）：</span>
+            <span id="area_rate_display" style="font-family:'DM Mono',monospace; font-size:14px; font-weight:700; color:var(--purple);">26.7%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card gold">
+        <div class="card-title">成約率・単価</div>
+        <div class="input-group">
+          <label>成約率</label>
+          <div style="background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; color:#8898b8;">トスアップ件数 ÷ 導入件数</span>
+            <span id="conv_display" style="font-family:'DM Mono',monospace; font-size:22px; font-weight:500; color:var(--gold); letter-spacing:0.04em;">—%</span>
+          </div>
+          <div style="margin-top:6px; font-size:11px; color:#6272a4;">※ トスアップ件数と導入件数から自動計算されます</div>
+        </div>
+        <div class="input-group">
+          <label>平均単価 <span class="tooltip" title="1件あたりの平均売上金額">?</span></label>
+          <div class="input-wrap">
+            <input type="number" id="price" value="60000" min="1" step="1000">
+            <span class="input-unit">円</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pipeline Visualization -->
+  <div class="section-label">パイプライン</div>
+  <div class="card" style="margin-bottom:20px; padding:20px;">
+    <div class="pipeline" id="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-step-label">チャンス</div>
+        <div class="pipe-step-val" id="p_total" style="color:var(--blue)">300件</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-step-label">トスアップ</div>
+        <div class="pipe-step-val" id="p_toss" style="color:var(--gold)">150件</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-step-label">導入件数</div>
+        <div class="pipe-step-val" id="p_area" style="color:var(--purple)">80件</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-step-label">未トスアップ</div>
+        <div class="pipe-step-val" id="p_missed" style="color:var(--red)">150件</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-step-label">成約（現状）</div>
+        <div class="pipe-step-val" id="p_closed" style="color:var(--green)">105件</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-step-label">取れてる売上</div>
+        <div class="pipe-step-val" id="p_revenue" style="color:var(--green); font-size:13px;">630万円</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loss & Gain Hero -->
+  <div class="grid grid-3" style="margin-bottom:20px;">
+    <div class="loss-hero">
+      <div class="loss-hero-label">年間 機会損失額</div>
+      <div class="loss-hero-value" id="annual_loss">7,560万円</div>
+      <div class="loss-hero-sub">トスアップしてないだけで消えている金額</div>
+      <div class="loss-hero-monthly" id="monthly_loss">月間：630万円</div>
+    </div>
+    <div style="background:linear-gradient(135deg,#050d1a 0%,#091428 100%); border:1px solid rgba(42,100,150,0.4); border-radius:16px; padding:28px; text-align:center; position:relative; overflow:hidden;">
+      <div style="font-size:11px; font-weight:700; letter-spacing:3px; color:var(--blue); text-transform:uppercase; margin-bottom:12px;">導入状況</div>
+      <div id="area_hero_val" style="font-family:'DM Mono',monospace; font-size:clamp(28px,5vw,48px); font-weight:700; color:var(--blue); line-height:1; margin-bottom:8px; transition:all 0.4s;">80件/月</div>
+      <div style="font-size:13px; color:var(--lgray); margin-bottom:10px;">導入率（全体比）</div>
+      <div id="area_hero_rate" style="display:inline-block; background:rgba(42,100,150,0.15); border:1px solid rgba(42,100,150,0.3); border-radius:20px; padding:6px 16px; font-family:'DM Mono',monospace; font-size:14px; color:var(--blue);">26.7%</div>
+    </div>
+    <div class="gain-hero">
+      <div class="gain-hero-label">トスアップ100%の場合</div>
+      <div class="gain-hero-value" id="max_gain">1億5,120万円/年</div>
+      <div class="gain-hero-sub">今のリソースで実現できる最大売上</div>
+    </div>
+  </div>
+
+  <!-- Formula -->
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title">計算式</div>
+    <div class="formula" id="formula">
+      未トスアップ <span class="highlight" id="f_missed">150件</span>
+      <span class="op">×</span> 成約率 <span class="highlight" id="f_conv">70%</span>
+      <span class="op">×</span> 単価 <span class="highlight" id="f_price">6万円</span>
+      <span class="op">=</span> 月間損失 <span class="result" id="f_monthly">630万円</span>
+      <span class="op">×</span> 12ヶ月
+      <span class="op">=</span> 年間損失 <span class="result" id="f_annual">7,560万円</span>
+    </div>
+  </div>
+
+  <!-- Simulation Table -->
+  <div class="section-label">トスアップ率別シミュレーション</div>
+  <div class="card" style="margin-bottom:20px;">
+    <table class="sim-table">
+      <thead>
+        <tr>
+          <th>トスアップ率</th>
+          <th>月間成約件数</th>
+          <th>月間売上</th>
+          <th>年間売上</th>
+          <th>現状比</th>
+        </tr>
+      </thead>
+      <tbody id="sim_body">
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Breakdown Cards -->
+  <div class="section-label">詳細数値</div>
+  <div class="grid grid-3" style="margin-bottom:40px;">
+    <div class="result-card">
+      <div class="result-label">月間未トスアップ件数</div>
+      <div class="result-value red" id="d_missed_count">150件</div>
+      <div class="result-sub">チャンスを捨てている数</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">月間損失成約件数</div>
+      <div class="result-value gold" id="d_missed_closed">105件</div>
+      <div class="result-sub">取れたはずの成約数</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">1日あたりの損失</div>
+      <div class="result-value red" id="d_daily">21万円</div>
+      <div class="result-sub">何もしない1日のコスト</div>
+    </div>
+  </div>
+
+  <footer>
+    <span>併売事業部 | 機会損失計算ツール</span>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span id="last_updated" style="font-size:11px;">—</span>
+      <button id="copy_url_btn" style="background:none; border:1px solid #1e3058; border-radius:6px; color:#a0b0d0; font-size:11px; font-family:inherit; padding:5px 12px; cursor:pointer; letter-spacing:1px; transition:all 0.2s;">🔗 URLをコピー</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // ── state ──
+  const state = {
+    ch_senmai:  150,
+    ch_ad:       60,
+    ch_kitchen:  50,
+    ch_partner:  40,
+    toss_count: 150,
+    area_count:  80,
+    price:    60000,
+  };
+
+  // ── inputs ──
+  const inputs = {
+    ch_senmai:   document.getElementById('ch_senmai'),
+    ch_ad:       document.getElementById('ch_ad'),
+    ch_kitchen:  document.getElementById('ch_kitchen'),
+    ch_partner:  document.getElementById('ch_partner'),
+    toss_count:  document.getElementById('toss_count'),
+    area_count:  document.getElementById('area_count'),
+    price:       document.getElementById('price'),
+  };
+
+  function getTotal() {
+    return state.ch_senmai + state.ch_ad + state.ch_kitchen + state.ch_partner;
+  }
+
+  function fmt(n, unit='円') {
+    if (unit === '円') {
+      if (n >= 100000000) return (n/100000000).toFixed(1).replace(/\.0$/, '') + '億円';
+      if (n >= 10000)     return Math.round(n/10000) + '万円';
+      return n.toLocaleString() + '円';
+    }
+    if (unit === '件') return Math.round(n).toLocaleString() + '件';
+    return Math.round(n).toLocaleString();
+  }
+
+  function fmtShort(n) {
+    if (n >= 100000000) return (n/100000000).toFixed(1) + '億円';
+    if (n >= 10000)     return (n/10000).toFixed(0) + '万円';
+    return n.toLocaleString() + '円';
+  }
+
+  function animateEl(id) {
+    const el = document.getElementById(id);
+    el.classList.remove('updating');
+    void el.offsetWidth;
+    el.classList.add('updating');
+  }
+
+  function calculate() {
+    const total      = getTotal();
+    const { toss_count, area_count, price } = state;
+
+    // 合計表示更新
+    document.getElementById('total_display').textContent = total + '件';
+
+    const tossed     = Math.min(toss_count, total);
+    const rate       = total > 0 ? (tossed / total) * 100 : 0;
+    const area       = Math.min(area_count, tossed);
+    const area_rate  = total > 0 ? (area / total) * 100 : 0;
+
+    // 成約率をトスアップ件数÷導入件数から自動計算
+    const conv       = tossed > 0 ? (area / tossed) * 100 : 0;
+
+    const missed     = total - tossed;
+    const closed_cur = area; // 導入件数＝成約件数
+    const rev_cur    = closed_cur * price;
+
+    const missed_closed = missed * (conv / 100);
+    const monthly_loss  = missed_closed * price;
+    const annual_loss   = monthly_loss * 12;
+
+    const max_monthly   = total * (conv / 100) * price;
+    const max_annual    = max_monthly * 12;
+
+    const daily_loss    = monthly_loss / 22;
+
+    // rate display
+    document.getElementById('rate_display').textContent = rate.toFixed(1) + '%';
+
+    // 成約率を自動表示
+    document.getElementById('conv_display').textContent = tossed > 0 ? conv.toFixed(1) + '%' : '—%';
+
+    // area display
+    document.getElementById('area_rate_display').textContent = area_rate.toFixed(1) + '%';
+    document.getElementById('area_hero_val').textContent = area + '件/月';
+    document.getElementById('area_hero_rate').textContent = area_rate.toFixed(1) + '%';
+
+    // pipeline
+    document.getElementById('p_total').textContent   = fmt(total, '件');
+    document.getElementById('p_toss').textContent    = fmt(tossed, '件');
+    document.getElementById('p_area').textContent    = fmt(area, '件');
+    document.getElementById('p_missed').textContent  = fmt(missed, '件');
+    document.getElementById('p_closed').textContent  = fmt(closed_cur, '件');
+    document.getElementById('p_revenue').textContent = fmt(rev_cur);
+
+    // hero
+    ['annual_loss', 'monthly_loss', 'max_gain'].forEach(animateEl);
+    document.getElementById('annual_loss').textContent  = fmt(annual_loss);
+    document.getElementById('monthly_loss').textContent = '月間：' + fmt(monthly_loss);
+    document.getElementById('max_gain').textContent     = fmt(max_annual) + '/年';
+
+    // formula
+    document.getElementById('f_missed').textContent  = fmt(missed, '件');
+    document.getElementById('f_conv').textContent    = tossed > 0 ? conv.toFixed(1) + '%' : '—%';
+    document.getElementById('f_price').textContent   = (price >= 10000 ? (price/10000) + '万円' : price.toLocaleString() + '円');
+    document.getElementById('f_monthly').textContent = fmt(monthly_loss);
+    document.getElementById('f_annual').textContent  = fmt(annual_loss);
+
+    // detail cards
+    document.getElementById('d_missed_count').textContent  = fmt(missed, '件');
+    document.getElementById('d_missed_closed').textContent = fmt(missed_closed, '件');
+    document.getElementById('d_daily').textContent         = fmt(daily_loss);
+
+    // simulation table
+    const simRates = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+    const tbody = document.getElementById('sim_body');
+    tbody.innerHTML = '';
+
+    simRates.forEach(r => {
+      const t_c = total * (r / 100) * (conv / 100) * price;
+      const t_a = t_c * 12;
+      const diff = t_a - (rev_cur * 12);
+      const simCount = Math.round(total * r / 100);
+      const isCurrent = Math.abs(r - rate) < 5 && r === simRates.reduce((prev, cur) =>
+        Math.abs(cur - rate) < Math.abs(prev - rate) ? cur : prev);
+
+      const tr = document.createElement('tr');
+      if (isCurrent) tr.classList.add('highlight');
+
+      const diffStr = diff >= 0
+        ? '+' + fmtShort(diff)
+        : '-' + fmtShort(Math.abs(diff));
+      const diffClass = diff >= 0 ? 'gain' : 'loss';
+
+      tr.innerHTML = `
+        <td class="neutral">${r}%（${simCount}件）${isCurrent ? ' ← 現状' : ''}</td>
+        <td class="neutral">${fmt(total * (r/100) * (conv/100), '件')}</td>
+        <td class="neutral">${fmt(t_c)}</td>
+        <td class="neutral">${fmt(t_a)}</td>
+        <td class="${diffClass}">${diffStr}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // timestamp
+    const now = new Date();
+    document.getElementById('last_updated').textContent =
+      `最終更新: ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  }
+
+  // ── event listeners ──
+  ['ch_senmai', 'ch_ad', 'ch_kitchen', 'ch_partner'].forEach(key => {
+    inputs[key].addEventListener('input', () => {
+      state[key] = Math.max(0, Number(inputs[key].value) || 0);
+      const total = getTotal();
+      if (state.toss_count > total) {
+        state.toss_count = total;
+        inputs.toss_count.value = total;
+      }
+      calculate();
+    });
+  });
+  inputs.toss_count.addEventListener('input', () => {
+    const total = getTotal();
+    state.toss_count = Math.min(total, Math.max(0, Number(inputs.toss_count.value) || 0));
+    calculate();
+  });
+
+  inputs.area_count.addEventListener('input', () => {
+    const total = getTotal();
+    state.area_count = Math.min(total, Math.max(0, Number(inputs.area_count.value) || 0));
+    calculate();
+  });
+
+  inputs.price.addEventListener('input', () => {
+    state.price = Math.max(1, Number(inputs.price.value) || 1);
+    calculate();
+  });
+
+  // ── URL persistence ──
+  function saveToUrl() {
+    const params = new URLSearchParams({
+      s:  state.ch_senmai,
+      a:  state.ch_ad,
+      k:  state.ch_kitchen,
+      p:  state.ch_partner,
+      t:  state.toss_count,
+      ar: state.area_count,
+      pr: state.price,
+    });
+    const newUrl = location.pathname + '?' + params.toString();
+    try {
+      history.replaceState(null, '', newUrl);
+    } catch(e) {
+      // プレビュー環境では無視
+    }
+  }
+
+  function loadFromUrl() {
+    const params = new URLSearchParams(location.search);
+    const map = {
+      s:  'ch_senmai',
+      a:  'ch_ad',
+      k:  'ch_kitchen',
+      p:  'ch_partner',
+      t:  'toss_count',
+      ar: 'area_count',
+      pr: 'price',
+    };
+    let loaded = false;
+    for (const [key, stateKey] of Object.entries(map)) {
+      if (params.has(key)) {
+        const v = Number(params.get(key));
+        if (!isNaN(v)) {
+          state[stateKey] = v;
+          if (inputs[stateKey]) inputs[stateKey].value = v;
+          loaded = true;
+        }
+      }
+    }
+    // sync sliders
+    if (params.has('c')) {
+      inputs.conv_slider.value = state.conv;
+      document.getElementById('conv_display').textContent = state.conv + '%';
+    }
+    return loaded;
+  }
+
+  // URLコピーボタンのクリック
+  document.getElementById('copy_url_btn').addEventListener('click', () => {
+    saveToUrl();
+    navigator.clipboard.writeText(location.href).then(() => {
+      const btn = document.getElementById('copy_url_btn');
+      const orig = btn.textContent;
+      btn.textContent = 'コピーしました ✓';
+      btn.style.color = '#5b9bd5';
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.style.color = '';
+      }, 2000);
+    });
+  });
+
+  // 全inputにsaveToUrlを追加
+  Object.values(inputs).forEach(el => {
+    if (el) el.addEventListener('input', saveToUrl);
+  });
+
+  // init
+  loadFromUrl();
+  calculate();
+  saveToUrl();
+</script>
+</body>
+</html>
